@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::{Platform, PlatformError, RawWindow, Rect, WindowId};
+use crate::core::model::PinnedApp;
 
 /// Mirrors `WS_EX_TOOLWINDOW` so the fake list contains a window the filter should hide.
 const WS_EX_TOOLWINDOW: u32 = 0x0000_0080;
@@ -13,9 +14,26 @@ const CHROME: &str = r"c:\program files\google\chrome\application\chrome.exe";
 const NOTEPAD: &str = r"c:\windows\system32\notepad.exe";
 const PALETTE: &str = r"c:\tools\palette.exe";
 
+const CALCULATOR: &str = r"c:\windows\system32\calc.exe";
+
 pub struct FakePlatform {
     windows: Mutex<Vec<RawWindow>>,
     foreground: Mutex<Option<WindowId>>,
+    work_area: Rect,
+}
+
+/// Sample pinned apps until `config.toml` exists (phase 5): one running, one not.
+pub fn sample_pinned() -> Vec<PinnedApp> {
+    vec![
+        PinnedApp {
+            path: PathBuf::from(EXPLORER),
+            name: Some("ไฟล์".into()),
+        },
+        PinnedApp {
+            path: PathBuf::from(CALCULATOR),
+            name: None,
+        },
+    ]
 }
 
 fn window(id: isize, title: &str, class: &str, pid: u32, exe: &str) -> RawWindow {
@@ -58,7 +76,19 @@ impl FakePlatform {
         Self {
             windows: Mutex::new(windows),
             foreground: Mutex::new(foreground),
+            work_area: Rect {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1040,
+            },
         }
+    }
+
+    /// Uses a real work area (so `--fake` still places the dock correctly on screen).
+    pub fn with_work_area(mut self, work_area: Rect) -> Self {
+        self.work_area = work_area;
+        self
     }
 
     fn with_window<R>(
@@ -132,12 +162,7 @@ impl Platform for FakePlatform {
     }
 
     fn work_area(&self) -> Rect {
-        Rect {
-            left: 0,
-            top: 0,
-            right: 1920,
-            bottom: 1040,
-        }
+        self.work_area
     }
 
     fn is_fullscreen_app_active(&self) -> bool {

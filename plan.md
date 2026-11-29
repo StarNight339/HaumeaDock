@@ -209,7 +209,7 @@ haumea-dock/
 
 ```toml
 [dependencies]
-eframe = "0.37"
+eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland"] }  # glow: RAM ต่ำกว่า wgpu มาก (วัดในเฟส 1)
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
@@ -735,11 +735,11 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **เสร็จเมื่อ:** `cargo run -- --fake` เปิดหน้าต่างว่างได้, CI เขียว
 
 ### เฟส 1: หน้าตา Dock (1–2 วัน)
-- [ ] `theme.rs`, `fonts.rs`
-- [ ] `dock.rs` + `button.rs` วาดตามสเปกข้อ 2 ทุกจุด ใช้ข้อมูลจาก `FakePlatform`
-- [ ] `clock.rs`
-- [ ] `layout.rs` + ย้ายหน้าต่างไปกลางจอด้านล่าง
-- [ ] แอนิเมชัน hover และจุดสถานะ
+- [x] `theme.rs`, `fonts.rs`
+- [x] `dock.rs` + `button.rs` วาดตามสเปกข้อ 2 ทุกจุด ใช้ข้อมูลจาก `FakePlatform`
+- [x] `clock.rs`
+- [x] `layout.rs` + ย้ายหน้าต่างไปกลางจอด้านล่าง
+- [x] แอนิเมชัน hover และจุดสถานะ
 
 **เสร็จเมื่อ:** วางภาพหน้าจอเทียบกับดีไซน์แบบที่ 2 แล้วตรงกัน, CPU ตอนว่างประมาณ 0%
 **debug ที่ใช้:** `--fake`, debug panel ส่วน fps/ขนาดหน้าต่าง
@@ -747,8 +747,8 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 ### เฟส 2: เชื่อมกับหน้าต่างจริง (2 วัน)
 - [ ] `handles.rs` (RAII wrapper ทั้งหมด) ← ทำก่อนอย่างอื่น
 - [ ] `enumerate.rs`, `process.rs`
-- [ ] `filter.rs` + test
-- [ ] `reconcile.rs` + test
+- [x] `filter.rs` + test (ทำไปแล้วในเฟส 1 เพื่อให้ `--fake` แสดงข้อมูลได้)
+- [x] `reconcile.rs` + test (ทำไปแล้วในเฟส 1)
 - [ ] `--dump-windows`
 - [ ] polling ทุก 1 วินาที (ชั่วคราว)
 

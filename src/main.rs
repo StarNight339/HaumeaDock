@@ -54,7 +54,7 @@ fn main() -> ExitCode {
     let result = eframe::run_native(
         APP_TITLE,
         options,
-        Box::new(move |_cc| Ok(Box::new(DockApp::new(platform, cli)))),
+        Box::new(move |cc| Ok(Box::new(DockApp::new(cc, platform, cli)))),
     );
 
     match result {

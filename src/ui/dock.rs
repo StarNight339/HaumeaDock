@@ -1,1 +1,142 @@
-//! Draws the capsule and its buttons (phase 1).
+//! Draws the capsule and its buttons (plan.md §6.11).
+
+use eframe::egui::{CornerRadius, Rect, Sense, Ui, pos2, vec2};
+
+use super::{button, clock, theme};
+use crate::core::layout::Slot;
+use crate::core::model::DockItem;
+
+/// One horizontal element of the dock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Element {
+    Item(usize),
+    Separator,
+    Clock,
+}
+
+/// Pinned apps, a separator, running unpinned apps, then a separator and the clock.
+/// Separators only appear between two non-empty groups.
+pub fn elements(items: &[DockItem], show_clock: bool) -> Vec<Element> {
+    let mut out = Vec::new();
+    let mut prev_pinned = None;
+    for (i, item) in items.iter().enumerate() {
+        if prev_pinned == Some(true) && !item.pinned {
+            out.push(Element::Separator);
+        }
+        prev_pinned = Some(item.pinned);
+        out.push(Element::Item(i));
+    }
+    if show_clock {
+        if !out.is_empty() {
+            out.push(Element::Separator);
+        }
+        out.push(Element::Clock);
+    }
+    out
+}
+
+pub fn slots(elements: &[Element], clock_width: f32) -> Vec<Slot> {
+    elements
+        .iter()
+        .map(|e| match e {
+            Element::Item(_) => Slot::Button,
+            Element::Separator => Slot::Separator,
+            Element::Clock => Slot::Fixed(clock_width),
+        })
+        .collect()
+}
+
+/// What the user did on the dock this frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DockAction {
+    Clicked(usize),
+}
+
+/// Draws the dock at the top-left of `ui`. Returns the user's action, if any.
+pub fn show(
+    ui: &mut Ui,
+    items: &[DockItem],
+    elements: &[Element],
+    clock_width: f32,
+    clock_text: &str,
+) -> Option<DockAction> {
+    let m = theme::METRICS;
+    let slots = slots(elements, clock_width);
+    let (w, h) = m.dock_size(&slots);
+    let origin = ui.max_rect().min;
+    let dock_rect = Rect::from_min_size(origin, vec2(w, h));
+
+    ui.painter().rect_filled(
+        dock_rect,
+        CornerRadius::same((h / 2.0) as u8),
+        theme::DOCK_BG,
+    );
+
+    let mut action = None;
+    for ((element, slot), x) in elements.iter().zip(&slots).zip(m.slot_offsets(&slots)) {
+        let rect = Rect::from_min_size(
+            pos2(origin.x + x, origin.y + m.pad_y),
+            vec2(m.slot_width(*slot), m.button),
+        );
+        match *element {
+            Element::Item(i) => {
+                let item = &items[i];
+                let id = ui.scope_id().with(("dock-item", &item.key));
+                let response = ui.interact(rect, id, Sense::click());
+                button::paint(ui, rect, &response, item, id);
+                if response.clicked() {
+                    action = Some(DockAction::Clicked(i));
+                }
+            }
+            Element::Separator => button::paint_separator(ui, rect),
+            Element::Clock => clock::paint(ui, rect, clock_text),
+        }
+    }
+    action
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::model::{AppKey, WindowId};
+
+    fn item(pinned: bool) -> DockItem {
+        DockItem {
+            key: AppKey::Unknown(WindowId(0)),
+            name: String::new(),
+            pinned,
+            windows: Vec::new(),
+            is_active: false,
+        }
+    }
+
+    #[test]
+    fn separator_between_pinned_and_running() {
+        let items = [item(true), item(true), item(false)];
+        assert_eq!(
+            elements(&items, true),
+            vec![
+                Element::Item(0),
+                Element::Item(1),
+                Element::Separator,
+                Element::Item(2),
+                Element::Separator,
+                Element::Clock
+            ]
+        );
+    }
+
+    #[test]
+    fn no_separator_with_a_single_group() {
+        let items = [item(false), item(false)];
+        assert_eq!(
+            elements(&items, false),
+            vec![Element::Item(0), Element::Item(1)]
+        );
+    }
+
+    #[test]
+    fn clock_alone_has_no_separator() {
+        assert_eq!(elements(&[], true), vec![Element::Clock]);
+    }
+}

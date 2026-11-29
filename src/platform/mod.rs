@@ -53,5 +53,12 @@ pub fn create(fake: bool) -> Box<dyn Platform> {
     } else {
         log::warn!("Win32 platform not available on this OS; using fake platform");
     }
-    Box::new(fake::FakePlatform::new())
+    #[allow(unused_mut)]
+    let mut platform = fake::FakePlatform::new();
+    // Fake windows, but a real screen: keeps the dock correctly placed with --fake.
+    #[cfg(windows)]
+    if let Some(area) = windows::monitor::work_area() {
+        platform = platform.with_work_area(area);
+    }
+    Box::new(platform)
 }

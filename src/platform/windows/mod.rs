@@ -54,7 +54,7 @@ impl Platform for WinPlatform {
     }
 
     fn work_area(&self) -> Rect {
-        Rect::default()
+        monitor::work_area().unwrap_or_default()
     }
 
     fn is_fullscreen_app_active(&self) -> bool {
