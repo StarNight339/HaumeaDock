@@ -1,0 +1,103 @@
+name: Release
+
+# Push a tag like v0.1.0 (or v0.2.0-beta.1 for a pre-release) to build and
+# publish a GitHub Release. The tag must match `version` in Cargo.toml.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  APP_NAME: HaumeaDock
+  BIN_NAME: haumea-dock
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$TAG" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Check tag matches Cargo.toml version
+        shell: bash
+        run: |
+          CARGO_VERSION=$(grep -m1 '^version' Cargo.toml | sed -E 's/version *= *"([^"]+)"/\1/')
+          if [ "$CARGO_VERSION" != "${{ steps.tag.outputs.version }}" ]; then
+            echo "::error::Tag ${{ steps.tag.outputs.tag }} does not match Cargo.toml version $CARGO_VERSION"
+            exit 1
+          fi
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --all-targets --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Generate third-party license list
+        shell: bash
+        run: |
+          cargo install cargo-about --locked
+          cargo about generate about.hbs > THIRD_PARTY_LICENSES.md
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $version = "${{ steps.tag.outputs.version }}"
+          $dir = "$env:APP_NAME-$version-windows-x64"
+          New-Item -ItemType Directory -Path $dir | Out-Null
+
+          Copy-Item "target/release/$env:BIN_NAME.exe" "$dir/$env:APP_NAME.exe"
+          Copy-Item LICENSE, THIRD_PARTY_NOTICES.md, THIRD_PARTY_LICENSES.md $dir
+          if (Test-Path README.md) { Copy-Item README.md $dir }
+
+          # Font licenses (SIL OFL requires shipping the license with the fonts)
+          New-Item -ItemType Directory -Path "$dir/licenses" | Out-Null
+          Get-ChildItem assets/fonts -Filter *OFL*.txt -ErrorAction SilentlyContinue |
+            Copy-Item -Destination "$dir/licenses"
+
+          $zip = "$dir.zip"
+          Compress-Archive -Path "$dir/*" -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Out-File -Encoding ascii "$zip.sha256"
+
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: ${{ env.APP_NAME }} ${{ steps.tag.outputs.tag }}
+          prerelease: ${{ steps.tag.outputs.prerelease }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.package.outputs.zip }}
+            ${{ steps.package.outputs.zip }}.sha256

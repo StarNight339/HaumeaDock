@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Core logic must build and pass tests on Linux (see plan.md §3).
+          - name: Linux (core + fake platform)
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Skip everything until the Rust project exists (plan.md only for now).
+      - name: Check for Cargo project
+        id: project
+        shell: bash
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml yet; skipping build and tests."
+          fi
+
+      - name: Install Rust
+        if: steps.project.outputs.exists == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache
+        if: steps.project.outputs.exists == 'true'
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        if: steps.project.outputs.exists == 'true' && runner.os == 'Linux'
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        if: steps.project.outputs.exists == 'true'
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        if: steps.project.outputs.exists == 'true'
+        run: cargo test --all-targets
+
+      - name: Build release
+        if: steps.project.outputs.exists == 'true' && runner.os == 'Windows'
+        run: cargo build --release
