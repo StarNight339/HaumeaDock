@@ -1,6 +1,6 @@
 //! Draws the capsule and its buttons (plan.md §6.11).
 
-use eframe::egui::{CornerRadius, Rect, Sense, Ui, pos2, vec2};
+use eframe::egui::{Color32, CornerRadius, Rect, Sense, Ui, pos2, vec2};
 
 use super::icons::IconCache;
 use super::{button, clock, theme};
@@ -56,11 +56,17 @@ pub enum DockAction {
     Menu(usize, Rect),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct DockOutput {
     pub action: Option<DockAction>,
     /// Hovered button index and its rect (window-local points).
     pub hovered: Option<(usize, Rect)>,
+    /// Rect of every button, by item index (window-local points).
+    pub rects: Vec<(usize, Rect)>,
+    /// A pinned button being dragged: its index and the pointer x (window-local).
+    pub dragging: Option<(usize, f32)>,
+    /// A drag ended this frame (time to save the new order).
+    pub drag_stopped: bool,
 }
 
 /// Draws the dock at the top-left of `ui`.
@@ -71,6 +77,7 @@ pub fn show(
     elements: &[Element],
     clock_width: f32,
     clock_text: &str,
+    accent: Color32,
 ) -> DockOutput {
     let m = theme::METRICS;
     let slots = slots(elements, clock_width);
@@ -94,8 +101,23 @@ pub fn show(
             Element::Item(i) => {
                 let item = &items[i];
                 let id = ui.scope_id().with(("dock-item", &item.key));
-                let response = ui.interact(rect, id, Sense::click());
-                button::paint(ui, rect, &response, item, icons.get(&item.key), id);
+                // Only pinned buttons can be dragged to reorder.
+                let sense = if item.pinned {
+                    Sense::click_and_drag()
+                } else {
+                    Sense::click()
+                };
+                let response = ui.interact(rect, id, sense);
+                out.rects.push((i, rect));
+                if response.dragged()
+                    && let Some(p) = response.interact_pointer_pos()
+                {
+                    out.dragging = Some((i, p.x));
+                }
+                if response.drag_stopped() {
+                    out.drag_stopped = true;
+                }
+                button::paint(ui, rect, &response, item, icons.get(&item.key), accent, id);
                 if response.hovered() {
                     out.hovered = Some((i, rect));
                 }

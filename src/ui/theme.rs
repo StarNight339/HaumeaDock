@@ -9,8 +9,6 @@ use crate::core::layout::Metrics;
 pub const DOCK_BG: Color32 = Color32::from_rgb(0x17, 0x17, 0x1a);
 pub const BUTTON_HOVER: Color32 = Color32::from_rgb(0x23, 0x23, 0x27);
 pub const BUTTON_ACTIVE: Color32 = Color32::from_rgb(0x2a, 0x2a, 0x2f);
-/// Default accent; becomes configurable in phase 5.
-pub const ACCENT: Color32 = Color32::from_rgb(0xf5, 0xb5, 0x4a);
 pub const DOT_RUNNING: Color32 = Color32::from_rgb(0x78, 0x71, 0x6c);
 pub const SEPARATOR: Color32 = Color32::from_rgb(0x3f, 0x3f, 0x46);
 pub const TEXT: Color32 = Color32::from_rgb(0xe7, 0xe5, 0xe4);
@@ -33,7 +31,6 @@ pub const CLOCK_FONT_SIZE: f32 = 14.0;
 /// Horizontal padding inside the clock slot.
 pub const CLOCK_PAD_X: f32 = 6.0;
 pub const FALLBACK_LETTER_SIZE: f32 = 14.0;
-pub const BOTTOM_MARGIN: f32 = 12.0;
 
 // Animation (seconds)
 pub const HOVER_FADE: f32 = 0.12;

@@ -10,31 +10,57 @@ use super::theme;
 use crate::core::command::{self, Command};
 use crate::core::model::{AppKey, DockItem};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MenuAction {
+    Run(Vec<Command>),
+    Pin,
+    Unpin,
+}
+
 /// One clickable row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuEntry {
     pub label: String,
-    pub commands: Vec<Command>,
+    pub action: MenuAction,
 }
 
-/// Rows for an item. Pin/unpin joins in phase 5 (needs config saving).
+/// Rows for an item: open new, pin/unpin, close.
 pub fn entries(item: &DockItem) -> Vec<MenuEntry> {
     let mut out = Vec::new();
-    if let AppKey::Exe(path) = &item.key {
+    if let Some(cmd) = command::launch(item) {
+        let label = if item.windows.is_empty() {
+            "เปิด"
+        } else {
+            "เปิดหน้าต่างใหม่"
+        };
         out.push(MenuEntry {
-            label: "เปิดหน้าต่างใหม่".into(),
-            commands: vec![Command::Launch(path.clone())],
+            label: label.into(),
+            action: MenuAction::Run(vec![cmd]),
+        });
+    }
+    // Apps we can't relaunch (unknown exe) can't be pinned either.
+    if !matches!(item.key, AppKey::Unknown(_)) {
+        out.push(if item.pinned {
+            MenuEntry {
+                label: "เลิกปักหมุด".into(),
+                action: MenuAction::Unpin,
+            }
+        } else {
+            MenuEntry {
+                label: "ปักหมุด".into(),
+                action: MenuAction::Pin,
+            }
         });
     }
     match item.windows.len() {
         0 => {}
         1 => out.push(MenuEntry {
             label: "ปิดหน้าต่าง".into(),
-            commands: command::close_all(item),
+            action: MenuAction::Run(command::close_all(item)),
         }),
         n => out.push(MenuEntry {
             label: format!("ปิดทั้งหมด ({n})"),
-            commands: command::close_all(item),
+            action: MenuAction::Run(command::close_all(item)),
         }),
     }
     out
@@ -55,7 +81,7 @@ pub struct OpenMenu {
 pub enum MenuOutcome {
     Open,
     Closed,
-    Chosen(Vec<Command>),
+    Chosen(MenuAction),
 }
 
 fn font() -> FontId {
@@ -160,7 +186,7 @@ pub fn show(ctx: &egui::Context, menu: &mut OpenMenu) -> MenuOutcome {
                 theme::TEXT,
             );
             if response.clicked() {
-                return MenuOutcome::Chosen(entry.commands.clone());
+                return MenuOutcome::Chosen(entry.action.clone());
             }
         }
         MenuOutcome::Open
@@ -182,25 +208,37 @@ mod tests {
         }
     }
 
+    fn labels(e: &[MenuEntry]) -> Vec<&str> {
+        e.iter().map(|e| e.label.as_str()).collect()
+    }
+
     #[test]
-    fn exe_app_with_windows_gets_launch_and_close_all() {
+    fn running_unpinned_exe_app() {
         let e = entries(&item(AppKey::Exe(r"c:\a.exe".into()), &[1, 2]));
-        assert_eq!(e.len(), 2);
-        assert_eq!(e[0].commands, vec![Command::Launch(r"c:\a.exe".into())]);
-        assert_eq!(e[1].label, "ปิดทั้งหมด (2)");
-        assert_eq!(e[1].commands.len(), 2);
+        assert_eq!(labels(&e), ["เปิดหน้าต่างใหม่", "ปักหมุด", "ปิดทั้งหมด (2)"]);
+        assert_eq!(
+            e[0].action,
+            MenuAction::Run(vec![Command::Launch(r"c:\a.exe".into())])
+        );
+        assert_eq!(e[1].action, MenuAction::Pin);
+        assert!(matches!(&e[2].action, MenuAction::Run(c) if c.len() == 2));
     }
 
     #[test]
-    fn store_app_has_no_launch_entry() {
-        let e = entries(&item(AppKey::Aumid("x!App".into()), &[1]));
-        assert_eq!(e.len(), 1);
-        assert_eq!(e[0].label, "ปิดหน้าต่าง");
+    fn pinned_not_running_store_app() {
+        let mut it = item(AppKey::Aumid("x!App".into()), &[]);
+        it.pinned = true;
+        let e = entries(&it);
+        assert_eq!(labels(&e), ["เปิด", "เลิกปักหมุด"]);
+        assert_eq!(
+            e[0].action,
+            MenuAction::Run(vec![Command::LaunchStore("x!App".into())])
+        );
     }
 
     #[test]
-    fn pinned_not_running_only_launches() {
-        let e = entries(&item(AppKey::Exe(r"c:\a.exe".into()), &[]));
-        assert_eq!(e.len(), 1);
+    fn unknown_app_can_only_be_closed() {
+        let e = entries(&item(AppKey::Unknown(WindowId(1)), &[1]));
+        assert_eq!(labels(&e), ["ปิดหน้าต่าง"]);
     }
 }

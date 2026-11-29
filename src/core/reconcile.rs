@@ -72,7 +72,9 @@ pub fn reconcile(
     let mut items = Vec::new();
 
     for p in pinned {
-        let key = AppKey::Exe(normalize_exe(&p.path));
+        let Some(key) = p.key() else {
+            continue; // neither path nor aumid
+        };
         if items.iter().any(|i: &DockItem| i.key == key) {
             continue; // pinned twice in config
         }
@@ -81,7 +83,15 @@ pub fn reconcile(
             .name
             .clone()
             .or_else(|| ws.iter().find_map(|w| w.app_name.clone()))
-            .unwrap_or_else(|| name_from_exe(&p.path));
+            .or_else(|| {
+                // Store apps: the window title is the app name.
+                matches!(key, AppKey::Aumid(_))
+                    .then(|| ws.first().map(|w| w.title.clone()))
+                    .flatten()
+            })
+            .or_else(|| p.path.as_deref().map(name_from_exe))
+            .or_else(|| p.aumid.clone())
+            .unwrap_or_default();
         items.push(make_item(key, name, true, &ws));
     }
 

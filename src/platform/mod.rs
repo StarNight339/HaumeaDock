@@ -17,10 +17,39 @@ pub trait Platform {
     fn activate(&self, id: WindowId) -> Result<(), PlatformError>;
     fn minimize(&self, id: WindowId) -> Result<(), PlatformError>;
     fn close(&self, id: WindowId) -> Result<(), PlatformError>;
+    /// Opens an exe, or any file with its associated app.
     fn launch(&self, exe: &Path) -> Result<(), PlatformError>;
+    /// Starts a Store app by AppUserModelID.
+    fn launch_store(&self, aumid: &str) -> Result<(), PlatformError>;
     /// Work area of the primary monitor, in physical pixels.
     fn work_area(&self) -> Rect;
     fn is_fullscreen_app_active(&self) -> bool;
+    /// Whether the dock starts with the OS session.
+    fn autostart_enabled(&self) -> bool {
+        false
+    }
+    fn set_autostart(&self, enabled: bool) -> Result<(), PlatformError> {
+        let _ = enabled;
+        Err(PlatformError::Unsupported)
+    }
+}
+
+/// Held for the process lifetime when this is the only running dock.
+pub struct InstanceGuard {
+    #[cfg(windows)]
+    _inner: windows::single_instance::InstanceGuard,
+}
+
+/// `None` if another dock is already running for this user.
+pub fn acquire_single_instance() -> Option<InstanceGuard> {
+    #[cfg(windows)]
+    {
+        windows::single_instance::acquire().map(|inner| InstanceGuard { _inner: inner })
+    }
+    #[cfg(not(windows))]
+    {
+        Some(InstanceGuard {})
+    }
 }
 
 /// Events sent from platform threads to the UI.

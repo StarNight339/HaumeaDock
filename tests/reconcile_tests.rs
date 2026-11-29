@@ -14,10 +14,7 @@ fn win(id: isize, exe: Option<&str>) -> RawWindow {
 }
 
 fn pin(path: &str) -> PinnedApp {
-    PinnedApp {
-        path: PathBuf::from(path),
-        name: None,
-    }
+    PinnedApp::exe(path)
 }
 
 fn exe_key(path: &str) -> AppKey {
@@ -121,8 +118,9 @@ fn unknown_exe_gets_one_item_per_window() {
 #[test]
 fn custom_pinned_name_is_used() {
     let p = PinnedApp {
-        path: PathBuf::from(NOTEPAD),
+        path: Some(PathBuf::from(NOTEPAD)),
         name: Some("โน้ต".into()),
+        ..Default::default()
     };
     assert_eq!(reconcile(&[p], &[], None, &[])[0].name, "โน้ต");
 }
@@ -175,4 +173,29 @@ fn store_apps_split_by_aumid_despite_shared_host_exe() {
     assert!(matches!(items[0].key, AppKey::Aumid(_)));
     assert_eq!(items[0].name, "Calculator");
     assert_eq!(items[1].name, "Settings");
+}
+
+#[test]
+fn store_app_can_be_pinned_by_aumid() {
+    const HOST: &str = r"C:\Windows\System32\ApplicationFrameHost.exe";
+    const CALC_ID: &str = "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App";
+    let pinned = [PinnedApp::store(CALC_ID, None)];
+
+    // Not running: name falls back to the id until it runs.
+    let items = reconcile(&pinned, &[], None, &[]);
+    assert_eq!(items[0].key, AppKey::Aumid(CALC_ID.into()));
+
+    // Running: merges with its window and takes the window title as name.
+    let mut w = win(1, Some(HOST));
+    w.aumid = Some(CALC_ID.into());
+    w.title = "Calculator".into();
+    let items = reconcile(&pinned, &[w], None, &[]);
+    assert_eq!(items.len(), 1);
+    assert!(items[0].pinned);
+    assert_eq!(items[0].name, "Calculator");
+}
+
+#[test]
+fn pin_without_path_or_aumid_is_skipped() {
+    assert!(reconcile(&[PinnedApp::default()], &[], None, &[]).is_empty());
 }

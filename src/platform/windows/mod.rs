@@ -59,11 +59,23 @@ impl Platform for WinPlatform {
         activate::launch(exe)
     }
 
+    fn launch_store(&self, aumid: &str) -> Result<(), PlatformError> {
+        activate::launch_store(aumid)
+    }
+
     fn work_area(&self) -> Rect {
         monitor::work_area().unwrap_or_default()
     }
 
     fn is_fullscreen_app_active(&self) -> bool {
         monitor::is_fullscreen_app_active()
+    }
+
+    fn autostart_enabled(&self) -> bool {
+        autostart::is_enabled()
+    }
+
+    fn set_autostart(&self, enabled: bool) -> Result<(), PlatformError> {
+        autostart::set_enabled(enabled)
     }
 }

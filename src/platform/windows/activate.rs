@@ -117,3 +117,31 @@ pub fn launch(exe: &Path) -> Result<(), PlatformError> {
         Err(PlatformError::NotFound)
     }
 }
+
+/// Starts a Store/UWP app through its Apps-folder shell item.
+pub fn launch_store(aumid: &str) -> Result<(), PlatformError> {
+    let target: Vec<u16> = format!(r"shell:AppsFolder\{aumid}")
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    // SAFETY: `target` is NUL-terminated and outlives the call.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            PCWSTR(target.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        log::warn!(
+            "launching store app {aumid} failed (code {})",
+            result.0 as isize
+        );
+        Err(PlatformError::NotFound)
+    }
+}

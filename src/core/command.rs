@@ -7,6 +7,8 @@ use super::model::{AppKey, DockItem, WindowId};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Launch(PathBuf),
+    /// Start a Store app by its AppUserModelID.
+    LaunchStore(String),
     Activate(WindowId),
     Minimize(WindowId),
     Close(WindowId),
@@ -18,16 +20,18 @@ pub enum Click {
     Middle,
 }
 
-fn exe(item: &DockItem) -> Option<PathBuf> {
+/// How to start (another instance of) this app, if we know.
+pub fn launch(item: &DockItem) -> Option<Command> {
     match &item.key {
-        AppKey::Exe(path) => Some(path.clone()),
-        AppKey::Aumid(_) | AppKey::Unknown(_) => None,
+        AppKey::Exe(path) => Some(Command::Launch(path.clone())),
+        AppKey::Aumid(id) => Some(Command::LaunchStore(id.clone())),
+        AppKey::Unknown(_) => None,
     }
 }
 
 /// | App state                   | Primary click              |
 /// |-----------------------------|----------------------------|
-/// | not running (pinned only)   | `Launch(exe)`              |
+/// | not running (pinned only)   | `Launch` / `LaunchStore`   |
 /// | 1 window, not active        | `Activate`                 |
 /// | 1 window, active            | `Minimize`                 |
 /// | n windows, not active       | `Activate(front-most)`     |
@@ -39,12 +43,12 @@ fn exe(item: &DockItem) -> Option<PathBuf> {
 /// soon as a window is activated, which would make the cycle bounce between two.
 pub fn on_click(item: &DockItem, click: Click, foreground: Option<WindowId>) -> Option<Command> {
     if click == Click::Middle {
-        return exe(item).map(Command::Launch);
+        return launch(item);
     }
 
     let active = foreground.filter(|f| item.windows.contains(f));
     match (item.windows.as_slice(), active) {
-        ([], _) => exe(item).map(Command::Launch),
+        ([], _) => launch(item),
         ([only], Some(_)) => Some(Command::Minimize(*only)),
         ([only], None) => Some(Command::Activate(*only)),
         ([front, ..], None) => Some(Command::Activate(*front)),
@@ -88,9 +92,14 @@ mod tests {
     }
 
     #[test]
-    fn not_running_without_exe_does_nothing() {
+    fn not_running_store_app_launches_by_id() {
         let mut it = item(&[]);
         it.key = AppKey::Aumid("Microsoft.WindowsCalculator".into());
+        assert_eq!(
+            on_click(&it, Click::Primary, None),
+            Some(Command::LaunchStore("Microsoft.WindowsCalculator".into()))
+        );
+        it.key = AppKey::Unknown(WindowId(1));
         assert_eq!(on_click(&it, Click::Primary, None), None);
     }
 

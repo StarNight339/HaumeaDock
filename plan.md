@@ -776,11 +776,11 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **debug ที่ใช้:** AccEvent, Spy++, log ระดับ trace
 
 ### เฟส 5: Config, tray และของเสริม (2 วัน)
-- [ ] `config.rs` + test (atomic write, `.broken`, hot reload)
-- [ ] ปักหมุด/เลิกปักหมุดจากเมนูคลิกขวา
-- [ ] ลากเพื่อเรียงลำดับ
-- [ ] `tray.rs`, `autostart.rs`, `single_instance.rs`
-- [ ] รับมือ Explorer รีสตาร์ท (`TaskbarCreated`)
+- [x] `config.rs` + test (atomic write, `.broken`, hot reload) + ปักหมุดแอป Store ด้วย `aumid`
+- [x] ปักหมุด/เลิกปักหมุดจากเมนูคลิกขวา — ยังต้องลองด้วยมือ
+- [x] ลากเพื่อเรียงลำดับ (เฉพาะแอปที่ปักหมุด) — ยังต้องลองด้วยมือ
+- [x] `tray.rs`, `autostart.rs`, `single_instance.rs` — เมนู tray ยังต้องลองด้วยมือ
+- [x] รับมือ Explorer รีสตาร์ท: `tray-icon` จัดการ `TaskbarCreated` เอง + work area คำนวณใหม่ทุกเฟรม — ยังต้องลองด้วยมือ
 
 **เสร็จเมื่อ:** ผ่าน checklist 10.3 ครบทุกข้อ
 
