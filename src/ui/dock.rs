@@ -49,12 +49,21 @@ pub fn slots(elements: &[Element], clock_width: f32) -> Vec<Slot> {
 }
 
 /// What the user did on the dock this frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DockAction {
     Clicked(usize, Click),
+    /// Right-click: open the context menu above this button rect.
+    Menu(usize, Rect),
 }
 
-/// Draws the dock at the top-left of `ui`. Returns the user's action, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DockOutput {
+    pub action: Option<DockAction>,
+    /// Hovered button index and its rect (window-local points).
+    pub hovered: Option<(usize, Rect)>,
+}
+
+/// Draws the dock at the top-left of `ui`.
 pub fn show(
     ui: &mut Ui,
     items: &[DockItem],
@@ -62,7 +71,7 @@ pub fn show(
     elements: &[Element],
     clock_width: f32,
     clock_text: &str,
-) -> Option<DockAction> {
+) -> DockOutput {
     let m = theme::METRICS;
     let slots = slots(elements, clock_width);
     let (w, h) = m.dock_size(&slots);
@@ -75,7 +84,7 @@ pub fn show(
         theme::DOCK_BG,
     );
 
-    let mut action = None;
+    let mut out = DockOutput::default();
     for ((element, slot), x) in elements.iter().zip(&slots).zip(m.slot_offsets(&slots)) {
         let rect = Rect::from_min_size(
             pos2(origin.x + x, origin.y + m.pad_y),
@@ -87,17 +96,22 @@ pub fn show(
                 let id = ui.scope_id().with(("dock-item", &item.key));
                 let response = ui.interact(rect, id, Sense::click());
                 button::paint(ui, rect, &response, item, icons.get(&item.key), id);
+                if response.hovered() {
+                    out.hovered = Some((i, rect));
+                }
                 if response.clicked() {
-                    action = Some(DockAction::Clicked(i, Click::Primary));
+                    out.action = Some(DockAction::Clicked(i, Click::Primary));
                 } else if response.middle_clicked() {
-                    action = Some(DockAction::Clicked(i, Click::Middle));
+                    out.action = Some(DockAction::Clicked(i, Click::Middle));
+                } else if response.secondary_clicked() {
+                    out.action = Some(DockAction::Menu(i, rect));
                 }
             }
             Element::Separator => button::paint_separator(ui, rect),
             Element::Clock => clock::paint(ui, rect, clock_text),
         }
     }
-    action
+    out
 }
 
 #[cfg(test)]

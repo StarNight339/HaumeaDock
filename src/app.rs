@@ -18,9 +18,10 @@ use crate::core::{filter, reconcile};
 use crate::platform::{
     DockWindow, EventWatcher, Platform, PlatformEvent, fake, spawn_event_watcher,
 };
+use crate::ui::context_menu::{self, MenuOutcome, OpenMenu};
 use crate::ui::dock::{self, DockAction};
 use crate::ui::icons::IconCache;
-use crate::ui::{clock, fonts, theme};
+use crate::ui::{clock, fonts, theme, tooltip};
 
 /// Until config exists (phase 5).
 const CLOCK_FORMAT: &str = "%H:%M";
@@ -45,6 +46,9 @@ pub struct DockApp {
     dirty_since: Option<Instant>,
     /// Hidden because a fullscreen app is in front.
     hidden: bool,
+    /// Hovered app and since when (tooltip delay).
+    hover: Option<(AppKey, Instant)>,
+    menu: Option<OpenMenu>,
 }
 
 impl DockApp {
@@ -77,6 +81,8 @@ impl DockApp {
             last_refresh: Instant::now(),
             dirty_since: None,
             hidden: false,
+            hover: None,
+            menu: None,
         };
         app.refresh();
         log::info!("dock created with {} items", app.items.len());
@@ -188,6 +194,58 @@ impl DockApp {
         self.mark_dirty();
     }
 
+    /// Tooltip with the app name after hovering a button for `TOOLTIP_DELAY`.
+    fn show_tooltip(
+        &mut self,
+        ctx: &egui::Context,
+        hovered: Option<(usize, egui::Rect)>,
+        origin: egui::Pos2,
+    ) {
+        let target = hovered
+            .filter(|_| self.menu.is_none())
+            .and_then(|(i, rect)| self.items.get(i).map(|item| (item, rect)));
+        let Some((item, rect)) = target else {
+            self.hover = None;
+            return;
+        };
+        let since = match &self.hover {
+            Some((key, t)) if *key == item.key => *t,
+            _ => {
+                let now = Instant::now();
+                self.hover = Some((item.key.clone(), now));
+                now
+            }
+        };
+        let delay = Duration::from_secs_f32(theme::TOOLTIP_DELAY);
+        let elapsed = since.elapsed();
+        if elapsed >= delay {
+            tooltip::show(ctx, &item.name, origin + rect.center_top().to_vec2());
+        } else {
+            ctx.request_repaint_after(delay - elapsed);
+        }
+    }
+
+    fn show_menu(&mut self, ctx: &egui::Context) {
+        let Some(menu) = &mut self.menu else {
+            return;
+        };
+        // The app may have closed while the menu was open.
+        if !self.items.iter().any(|i| i.key == menu.key) {
+            self.menu = None;
+            return;
+        }
+        match context_menu::show(ctx, menu) {
+            MenuOutcome::Open => {}
+            MenuOutcome::Closed => self.menu = None,
+            MenuOutcome::Chosen(commands) => {
+                self.menu = None;
+                for cmd in commands {
+                    self.execute(cmd);
+                }
+            }
+        }
+    }
+
     /// Resizes and moves the window to fit the dock, only when the values change.
     fn place_window(&mut self, ctx: &egui::Context, size: (f32, f32)) {
         let scale = ctx.pixels_per_point();
@@ -236,16 +294,38 @@ impl eframe::App for DockApp {
         let size = theme::METRICS.dock_size(&dock::slots(&elements, clock_width));
         self.place_window(&ctx, size);
 
-        if let Some(DockAction::Clicked(i, click)) = dock::show(
+        let out = dock::show(
             ui,
             &self.items,
             &self.icons,
             &elements,
             clock_width,
             &clock_text,
-        ) {
-            self.on_click(i, click);
+        );
+        // Screen position of the dock window (logical points), for popups.
+        let origin = self.placed.map_or(egui::Pos2::ZERO, |(_, pos)| pos);
+
+        match out.action {
+            Some(DockAction::Clicked(i, click)) => {
+                self.menu = None;
+                self.on_click(i, click);
+            }
+            Some(DockAction::Menu(i, rect)) => {
+                if let Some(item) = self.items.get(i) {
+                    self.menu = Some(OpenMenu {
+                        key: item.key.clone(),
+                        title: item.name.clone(),
+                        entries: context_menu::entries(item),
+                        anchor: origin + rect.center_top().to_vec2(),
+                        had_focus: false,
+                    });
+                }
+            }
+            None => {}
         }
+
+        self.show_tooltip(&ctx, out.hovered, origin);
+        self.show_menu(&ctx);
 
         clock::schedule_repaint(&ctx);
     }
