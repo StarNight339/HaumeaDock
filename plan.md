@@ -785,9 +785,9 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **เสร็จเมื่อ:** ผ่าน checklist 10.3 ครบทุกข้อ
 
 ### เฟส 6: เก็บงานและปล่อย (1–2 วัน)
-- [ ] เทสต์ 8 ชั่วโมงเรื่อง leak
-- [ ] วัดค่าตามตารางเป้าประสิทธิภาพในข้อ 1
-- [ ] ไอคอนโปรแกรม, README พร้อมภาพหน้าจอ, ส่วน "ปัญหาที่รู้อยู่แล้ว"
+- [ ] เทสต์ 8 ชั่วโมงเรื่อง leak — มีสคริปต์แล้ว: `scripts\soak.ps1 -Hours 8 -Churn` (ยังไม่ได้รัน)
+- [x] วัดค่าตามตารางเป้าประสิทธิภาพในข้อ 1 (release, 30 พ.ย. 2026): เปิดโปรแกรมถึงเฟรมแรก 129 ms ✓, CPU ว่าง ~0.05% ✓, ปิดแอปแล้ว Dock อัปเดต median 78 ms / max 108 ms ✓~, GDI/USER คงที่หลังเปิดปิด 20 รอบ ✓, RAM 55.7 MB private ✗ (เป้า 40 MB; ส่วนใหญ่เป็น OpenGL driver)
+- [x] ไอคอนโปรแกรม (`src/icon_art.rs` → `cargo run --example make_icon`), README พร้อมภาพหน้าจอ, ส่วน "ปัญหาที่รู้อยู่แล้ว"
 - [ ] ปล่อย release: ตั้ง `version` ใน `Cargo.toml` → commit → `git tag v0.1.0 && git push origin v0.1.0` แล้ว `release.yml` จะ build, สร้างรายการ license ของ crate ด้วย cargo-about, แพ็ก zip + SHA256 และสร้าง GitHub Release ให้เอง (tag ที่มี `-` เช่น `v0.1.0-beta.1` จะเป็น pre-release)
 
 **รวมโดยประมาณ:** 12–14 วันทำงาน

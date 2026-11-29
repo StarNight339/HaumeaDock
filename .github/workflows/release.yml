@@ -64,7 +64,7 @@ jobs:
       - name: Generate third-party license list
         shell: bash
         run: |
-          cargo install cargo-about --locked
+          cargo install cargo-about --locked --features cli
           cargo about generate about.hbs > THIRD_PARTY_LICENSES.md
 
       - name: Package
