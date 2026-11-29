@@ -4,6 +4,7 @@ use eframe::egui::{CornerRadius, Rect, Sense, Ui, pos2, vec2};
 
 use super::icons::IconCache;
 use super::{button, clock, theme};
+use crate::core::command::Click;
 use crate::core::layout::Slot;
 use crate::core::model::DockItem;
 
@@ -50,7 +51,7 @@ pub fn slots(elements: &[Element], clock_width: f32) -> Vec<Slot> {
 /// What the user did on the dock this frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DockAction {
-    Clicked(usize),
+    Clicked(usize, Click),
 }
 
 /// Draws the dock at the top-left of `ui`. Returns the user's action, if any.
@@ -87,7 +88,9 @@ pub fn show(
                 let response = ui.interact(rect, id, Sense::click());
                 button::paint(ui, rect, &response, item, icons.get(&item.key), id);
                 if response.clicked() {
-                    action = Some(DockAction::Clicked(i));
+                    action = Some(DockAction::Clicked(i, Click::Primary));
+                } else if response.middle_clicked() {
+                    action = Some(DockAction::Clicked(i, Click::Middle));
                 }
             }
             Element::Separator => button::paint_separator(ui, rect),
