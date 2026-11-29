@@ -8,6 +8,7 @@
 pub mod app;
 pub mod cli;
 pub mod core;
+pub mod dump;
 pub mod logging;
 pub mod platform;
 #[cfg(windows)]

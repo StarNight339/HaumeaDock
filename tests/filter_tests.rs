@@ -15,7 +15,7 @@ fn normal() -> RawWindow {
 }
 
 fn check(w: RawWindow, expected: FilterResult) {
-    assert_eq!(should_show(&w, Some(WindowId(1))), expected, "{w:?}");
+    assert_eq!(should_show(&w, 1), expected, "{w:?}");
 }
 
 #[test]
@@ -25,13 +25,7 @@ fn normal_window_is_shown() {
 
 #[test]
 fn own_window_is_hidden() {
-    check(
-        RawWindow {
-            id: WindowId(1),
-            ..normal()
-        },
-        FilterResult::Hide("self"),
-    );
+    check(RawWindow { pid: 1, ..normal() }, FilterResult::Hide("self"));
 }
 
 #[test]
@@ -121,7 +115,7 @@ fn untitled_and_shell_windows_are_hidden() {
 
 #[test]
 fn fake_data_hides_only_the_tool_window() {
-    let shown = visible_windows(&FakePlatform::new().list_windows(), None);
+    let shown = visible_windows(&FakePlatform::new().list_windows(), 0);
     assert_eq!(shown.len(), 4);
     assert!(shown.iter().all(|w| w.class_name != "ToolPalette"));
 }
