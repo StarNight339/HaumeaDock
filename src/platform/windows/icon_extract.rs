@@ -196,8 +196,93 @@ pub fn render(icon: &OwnedIcon, size: u32) -> Option<IconImage> {
     })
 }
 
-/// Full lookup for one request: exe first, then the window.
+/// Icon of a Store/UWP app, via its item in the shell's Apps folder
+/// (`shell:AppsFolder\<AUMID>`). Needs COM on the calling thread.
+pub fn icon_from_aumid(aumid: &str, size: u32) -> Option<IconImage> {
+    use windows::Win32::Foundation::SIZE;
+    use windows::Win32::Graphics::Gdi::{BITMAP, GetDIBits, GetObjectW};
+    use windows::Win32::UI::Shell::{
+        FOLDERID_AppsFolder, IShellItemImageFactory, KF_FLAG_DEFAULT, SHCreateItemInKnownFolder,
+        SIIGBF_ICONONLY,
+    };
+
+    let name: Vec<u16> = aumid.encode_utf16().chain([0]).collect();
+    // SAFETY: COM is initialised on the icon thread; `name` is NUL-terminated.
+    // The returned HBITMAP is ours and wrapped immediately. GetDIBits writes at
+    // most `width*height*4` bytes into `px`, which is exactly that size.
+    unsafe {
+        let factory: IShellItemImageFactory =
+            SHCreateItemInKnownFolder(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, PCWSTR(name.as_ptr()))
+                .ok()?;
+        let side = size as i32;
+        let bitmap = OwnedBitmap(
+            factory
+                .GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY)
+                .ok()?,
+        );
+
+        let mut info = BITMAP::default();
+        let got = GetObjectW(
+            bitmap.0.into(),
+            size_of::<BITMAP>() as i32,
+            Some((&raw mut info).cast()),
+        );
+        if got == 0 || info.bmWidth != side || info.bmHeight != side || info.bmBitsPixel != 32 {
+            log::debug!(
+                "AUMID icon for {aumid}: unexpected bitmap {}x{} @{}bpp",
+                info.bmWidth,
+                info.bmHeight,
+                info.bmBitsPixel
+            );
+            return None;
+        }
+
+        let mut bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: side,
+                biHeight: -side, // top-down
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut px = vec![0u8; (size as usize) * (size as usize) * 4];
+        let dc = OwnedDC(CreateCompatibleDC(None));
+        let lines = GetDIBits(
+            dc.0,
+            bitmap.0,
+            0,
+            size,
+            Some(px.as_mut_ptr().cast()),
+            &raw mut bmi,
+            DIB_RGB_COLORS,
+        );
+        if lines != side {
+            return None;
+        }
+        // Shell thumbnails are premultiplied BGRA.
+        for p in px.as_chunks_mut::<4>().0 {
+            p.swap(0, 2);
+        }
+        Some(IconImage {
+            size,
+            rgba_premultiplied: px,
+        })
+    }
+}
+
+/// Full lookup for one request: Store app id, then exe, then the window.
 pub fn extract(req: &IconRequest) -> Option<IconImage> {
+    if let Some(image) = req
+        .aumid
+        .as_deref()
+        .and_then(|id| icon_from_aumid(id, req.size))
+    {
+        return Some(image);
+    }
     let icon = req
         .exe
         .as_deref()

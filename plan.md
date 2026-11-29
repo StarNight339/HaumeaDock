@@ -764,13 +764,13 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **debug ที่ใช้:** Task Manager คอลัมน์ GDI objects, debug panel ส่วน IconCache
 
 ### เฟส 4: การใช้งาน + ทำตัวเป็น Dock จริง (3 วัน) ← ยากสุด
-- [ ] `command.rs` + test ตามตาราง 6.7
-- [ ] `activate.rs` (รวม fallback SendInput)
-- [ ] `dock_window.rs`: NOACTIVATE, TOOLWINDOW, region, คงความเป็น topmost
-- [ ] `events.rs`: SetWinEventHook + dirty flag + debounce, ลด polling เหลือ 2 วินาที
-- [ ] tooltip + เมนูคลิกขวา (viewport ย่อย)
-- [ ] `uwp.rs`
-- [ ] ซ่อนตอนแอปเต็มจอ
+- [x] `command.rs` + test ตามตาราง 6.7 (วนหน้าต่างตามลำดับ id ที่คงที่ ไม่ใช่ z-order)
+- [x] `activate.rs` (รวม fallback SendInput)
+- [x] `dock_window.rs`: NOACTIVATE, TOOLWINDOW, region, คงความเป็น topmost
+- [x] `events.rs`: SetWinEventHook + dirty flag + debounce, ลด polling เหลือ 2 วินาที
+- [x] tooltip + เมนูคลิกขวา (viewport ย่อย) — ยังต้องลองด้วยมือ
+- [x] `uwp.rs` (AUMID เป็น key + ไอคอนจาก shell:AppsFolder)
+- [x] ซ่อนตอนแอปเต็มจอ — ยังต้องลองด้วยมือ
 
 **เสร็จเมื่อ:** ผ่าน checklist 10.3 ทุกข้อที่เกี่ยวกับการคลิก โฟกัส และแอป Store
 **debug ที่ใช้:** AccEvent, Spy++, log ระดับ trace

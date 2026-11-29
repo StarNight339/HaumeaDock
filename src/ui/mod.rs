@@ -8,3 +8,4 @@ pub mod dock;
 pub mod fonts;
 pub mod icons;
 pub mod theme;
+pub mod tooltip;

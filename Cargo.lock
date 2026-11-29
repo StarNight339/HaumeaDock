@@ -1259,6 +1259,7 @@ dependencies = [
  "dirs",
  "eframe",
  "log",
+ "raw-window-handle",
  "serde",
  "simplelog",
  "thiserror 2.0.21",

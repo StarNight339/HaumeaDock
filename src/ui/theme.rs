@@ -47,3 +47,27 @@ pub const METRICS: Metrics = Metrics {
     separator: SEPARATOR_WIDTH,
     separator_margin: SEPARATOR_MARGIN,
 };
+
+// Tooltip (plan.md §2): bg #17171a, border #3f3f46, text #e7e5e4 12 px, 8 px above the button.
+pub const TOOLTIP_BG: Color32 = DOCK_BG;
+pub const TOOLTIP_BORDER: Color32 = SEPARATOR;
+pub const TOOLTIP_FONT_SIZE: f32 = 12.0;
+pub const TOOLTIP_PAD_X: f32 = 8.0;
+pub const TOOLTIP_PAD_Y: f32 = 5.0;
+pub const TOOLTIP_GAP: f32 = 8.0;
+pub const TOOLTIP_RADIUS: u8 = 6;
+/// Hover time before the tooltip appears (seconds).
+pub const TOOLTIP_DELAY: f32 = 0.35;
+
+// Context menu
+pub const MENU_BG: Color32 = DOCK_BG;
+pub const MENU_BORDER: Color32 = SEPARATOR;
+pub const MENU_HOVER: Color32 = BUTTON_HOVER;
+pub const MENU_TEXT_DIM: Color32 = DOT_RUNNING;
+pub const MENU_FONT_SIZE: f32 = 13.0;
+pub const MENU_ITEM_HEIGHT: f32 = 30.0;
+pub const MENU_PAD: f32 = 6.0;
+pub const MENU_ITEM_PAD_X: f32 = 12.0;
+pub const MENU_MIN_WIDTH: f32 = 180.0;
+pub const MENU_RADIUS: u8 = 10;
+pub const MENU_ITEM_RADIUS: u8 = 6;

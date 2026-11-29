@@ -28,6 +28,86 @@ pub trait Platform {
 pub enum PlatformEvent {
     /// Something about the window list changed; re-enumerate.
     Dirty,
+    /// The foreground window changed (also implies `Dirty`).
+    Foreground,
+}
+
+/// Receives [`PlatformEvent`]s from the OS; stops the watcher when dropped.
+pub struct EventWatcher {
+    pub events: Receiver<PlatformEvent>,
+    #[cfg(windows)]
+    _inner: windows::events::EventWatcher,
+}
+
+/// Starts watching window events. `None` where unsupported (the UI then relies
+/// on polling alone).
+pub fn spawn_event_watcher(repaint: Box<dyn Fn() + Send + Sync>) -> Option<EventWatcher> {
+    #[cfg(windows)]
+    {
+        let inner = windows::events::spawn(repaint)?;
+        Some(EventWatcher {
+            events: inner.events.clone(),
+            _inner: inner,
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        drop(repaint);
+        None
+    }
+}
+
+/// The dock's own OS window: styles, click-through region, z-order.
+/// A no-op shell on platforms without an implementation.
+#[derive(Debug, Clone, Copy)]
+pub struct DockWindow {
+    #[cfg(windows)]
+    inner: windows::dock_window::DockWindow,
+}
+
+impl DockWindow {
+    pub fn from_raw(handle: raw_window_handle::RawWindowHandle) -> Option<Self> {
+        #[cfg(windows)]
+        {
+            windows::dock_window::DockWindow::from_raw(handle).map(|inner| Self { inner })
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = handle;
+            None
+        }
+    }
+
+    pub fn ensure_styles(&self) {
+        #[cfg(windows)]
+        if !self.inner.has_dock_styles() {
+            self.inner.apply_styles();
+        }
+    }
+
+    pub fn set_capsule_region(&self, width_px: i32, height_px: i32) {
+        #[cfg(windows)]
+        self.inner.set_capsule_region(width_px, height_px);
+        #[cfg(not(windows))]
+        let _ = (width_px, height_px);
+    }
+
+    pub fn clear_region(&self) {
+        #[cfg(windows)]
+        self.inner.clear_region();
+    }
+
+    pub fn keep_on_top(&self) {
+        #[cfg(windows)]
+        self.inner.keep_on_top();
+    }
+
+    pub fn set_visible(&self, visible: bool) {
+        #[cfg(windows)]
+        self.inner.set_visible(visible);
+        #[cfg(not(windows))]
+        let _ = visible;
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -47,7 +127,9 @@ pub enum PlatformError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IconRequest {
     pub key: AppKey,
-    /// Exe to take the icon from (preferred).
+    /// Store/UWP app id: icon from the shell's Apps folder (tried first).
+    pub aumid: Option<String>,
+    /// Exe to take the icon from.
     pub exe: Option<PathBuf>,
     /// Window to ask for its icon when there is no exe (e.g. elevated apps).
     pub window: Option<WindowId>,

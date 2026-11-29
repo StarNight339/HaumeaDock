@@ -69,12 +69,14 @@ impl IconCache {
             {
                 continue;
             }
-            let exe = match key {
-                AppKey::Exe(path) => Some(path.clone()),
-                AppKey::Aumid(_) | AppKey::Unknown(_) => None,
+            let (aumid, exe) = match key {
+                AppKey::Aumid(id) => (Some(id.clone()), None),
+                AppKey::Exe(path) => (None, Some(path.clone())),
+                AppKey::Unknown(_) => (None, None),
             };
             let request = IconRequest {
                 key: key.clone(),
+                aumid,
                 exe,
                 window: item.windows.first().copied(),
                 size: size_px,

@@ -43,21 +43,20 @@ impl Platform for WinPlatform {
         (!hwnd.is_invalid()).then(|| enumerate::window_id(hwnd))
     }
 
-    // Phase 4 (activate.rs) implements these.
-    fn activate(&self, _id: WindowId) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+    fn activate(&self, id: WindowId) -> Result<(), PlatformError> {
+        activate::activate(id)
     }
 
-    fn minimize(&self, _id: WindowId) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+    fn minimize(&self, id: WindowId) -> Result<(), PlatformError> {
+        activate::minimize(id)
     }
 
-    fn close(&self, _id: WindowId) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+    fn close(&self, id: WindowId) -> Result<(), PlatformError> {
+        activate::close(id)
     }
 
-    fn launch(&self, _exe: &Path) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported)
+    fn launch(&self, exe: &Path) -> Result<(), PlatformError> {
+        activate::launch(exe)
     }
 
     fn work_area(&self) -> Rect {
@@ -65,6 +64,6 @@ impl Platform for WinPlatform {
     }
 
     fn is_fullscreen_app_active(&self) -> bool {
-        false
+        monitor::is_fullscreen_app_active()
     }
 }
