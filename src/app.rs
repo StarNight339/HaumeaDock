@@ -1,5 +1,7 @@
 //! `DockApp`: owns all runtime state and implements [`eframe::App`].
 
+use std::time::{Duration, Instant};
+
 use eframe::egui::{self, ViewportCommand, pos2, vec2};
 
 use crate::cli::Cli;
@@ -11,6 +13,8 @@ use crate::ui::{clock, fonts, theme};
 
 /// Until config exists (phase 5).
 const CLOCK_FORMAT: &str = "%H:%M";
+/// Window list polling (phase 2: 1 s; phase 4 adds WinEvent hooks and slows this to 2 s).
+const POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 pub struct DockApp {
     platform: Box<dyn Platform>,
@@ -20,6 +24,7 @@ pub struct DockApp {
     items: Vec<DockItem>,
     /// Last size/position sent to the window, to avoid re-sending every frame.
     placed: Option<(egui::Vec2, egui::Pos2)>,
+    last_refresh: Instant,
 }
 
 impl DockApp {
@@ -31,6 +36,7 @@ impl DockApp {
             pinned: fake::sample_pinned(),
             items: Vec::new(),
             placed: None,
+            last_refresh: Instant::now(),
         };
         app.refresh();
         log::info!("dock created with {} items", app.items.len());
@@ -43,7 +49,8 @@ impl DockApp {
 
     /// Re-enumerates windows and rebuilds dock items.
     fn refresh(&mut self) {
-        let windows = filter::visible_windows(&self.platform.list_windows(), None);
+        let started = Instant::now();
+        let windows = filter::visible_windows(&self.platform.list_windows(), std::process::id());
         let prev: Vec<AppKey> = self.items.iter().map(|i| i.key.clone()).collect();
         self.items = reconcile::reconcile(
             &self.pinned,
@@ -51,6 +58,14 @@ impl DockApp {
             self.platform.foreground_window(),
             &prev,
         );
+        self.last_refresh = Instant::now();
+
+        let keys: Vec<&AppKey> = self.items.iter().map(|i| &i.key).collect();
+        if keys != prev.iter().collect::<Vec<_>>() {
+            let names: Vec<&str> = self.items.iter().map(|i| i.name.as_str()).collect();
+            log::info!("dock items: {names:?}");
+        }
+        log::trace!("refresh took {:?}", started.elapsed());
     }
 
     /// Phase 1 placeholder: activate the front window, or launch if not running.
@@ -96,6 +111,15 @@ impl DockApp {
 impl eframe::App for DockApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+
+        // Temporary polling until WinEvent hooks arrive in phase 4.
+        let since = self.last_refresh.elapsed();
+        if since >= POLL_INTERVAL {
+            self.refresh();
+            ctx.request_repaint_after(POLL_INTERVAL);
+        } else {
+            ctx.request_repaint_after(POLL_INTERVAL - since);
+        }
 
         let clock_text = clock::current_text(CLOCK_FORMAT);
         let clock_width = clock::slot_width(ui, CLOCK_FORMAT);

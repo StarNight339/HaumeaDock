@@ -141,3 +141,18 @@ fn names_from_exe() {
     assert_eq!(name_from_exe(&PathBuf::from("c:/x/my.app.exe")), "My.app");
     assert_eq!(name_from_exe(&PathBuf::from("noext")), "Noext");
 }
+
+#[test]
+fn platform_app_name_is_preferred() {
+    let mut w = win(1, Some(CHROME));
+    w.app_name = Some("Google Chrome".into());
+    assert_eq!(
+        reconcile(&[], &[w.clone()], None, &[])[0].name,
+        "Google Chrome"
+    );
+    // Pinned without a config name also picks it up while running.
+    assert_eq!(
+        reconcile(&[pin(CHROME)], &[w], None, &[])[0].name,
+        "Google Chrome"
+    );
+}

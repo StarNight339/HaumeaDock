@@ -62,7 +62,7 @@ pub fn init() -> anyhow::Result<()> {
         simplelog::TermLogger::init(
             level,
             config(),
-            simplelog::TerminalMode::Mixed,
+            simplelog::TerminalMode::Stderr, // keep stdout clean for --dump-windows
             simplelog::ColorChoice::Auto,
         )
         .context("installing console logger")?;

@@ -76,7 +76,11 @@ pub fn reconcile(
             continue; // pinned twice in config
         }
         let ws = groups.remove(&key).unwrap_or_default();
-        let name = p.name.clone().unwrap_or_else(|| name_from_exe(&p.path));
+        let name = p
+            .name
+            .clone()
+            .or_else(|| ws.iter().find_map(|w| w.app_name.clone()))
+            .unwrap_or_else(|| name_from_exe(&p.path));
         items.push(make_item(key, name, true, &ws));
     }
 
@@ -95,12 +99,13 @@ pub fn reconcile(
         let Some(ws) = groups.remove(&key) else {
             continue;
         };
-        let name = match &key {
-            AppKey::Exe(p) => ws[0]
+        let name = match (&key, &ws[0].app_name) {
+            (_, Some(app_name)) => app_name.clone(),
+            (AppKey::Exe(p), None) => ws[0]
                 .exe_path
                 .as_deref()
                 .map_or_else(|| name_from_exe(p), name_from_exe),
-            AppKey::Aumid(_) | AppKey::Unknown(_) => ws[0].title.clone(),
+            (AppKey::Aumid(_) | AppKey::Unknown(_), None) => ws[0].title.clone(),
         };
         items.push(make_item(key, name, false, &ws));
     }

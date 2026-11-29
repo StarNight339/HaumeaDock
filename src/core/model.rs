@@ -34,6 +34,8 @@ pub struct RawWindow {
     pub pid: u32,
     /// `None` when the process can't be opened (e.g. an elevated app).
     pub exe_path: Option<PathBuf>,
+    /// Friendly app name (e.g. the exe's FileDescription), when the platform knows it.
+    pub app_name: Option<String>,
     pub visible: bool,
     pub has_owner: bool,
     pub ex_style: u32,

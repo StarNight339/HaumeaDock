@@ -745,12 +745,12 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **debug ที่ใช้:** `--fake`, debug panel ส่วน fps/ขนาดหน้าต่าง
 
 ### เฟส 2: เชื่อมกับหน้าต่างจริง (2 วัน)
-- [ ] `handles.rs` (RAII wrapper ทั้งหมด) ← ทำก่อนอย่างอื่น
-- [ ] `enumerate.rs`, `process.rs`
+- [x] `handles.rs` (RAII wrapper ทั้งหมด) ← ทำก่อนอย่างอื่น
+- [x] `enumerate.rs`, `process.rs`
 - [x] `filter.rs` + test (ทำไปแล้วในเฟส 1 เพื่อให้ `--fake` แสดงข้อมูลได้)
 - [x] `reconcile.rs` + test (ทำไปแล้วในเฟส 1)
-- [ ] `--dump-windows`
-- [ ] polling ทุก 1 วินาที (ชั่วคราว)
+- [x] `--dump-windows`
+- [x] polling ทุก 1 วินาที (ชั่วคราว)
 
 **เสร็จเมื่อ:** แอปที่ขึ้นบน Dock ตรงกับที่ขึ้นบน taskbar ของ Windows (ยกเว้นแอป Store)
 **debug ที่ใช้:** `--dump-windows` + Spy++

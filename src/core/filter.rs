@@ -3,7 +3,7 @@
 //! Same rules Alt+Tab / the taskbar use, and it returns the reason a window was
 //! hidden so `--dump-windows` and the debug panel can explain it.
 
-use super::model::{RawWindow, WindowId};
+use super::model::RawWindow;
 
 // Win32 extended styles, declared here so core does not depend on the `windows` crate.
 pub const WS_EX_TOOLWINDOW: u32 = 0x0000_0080;
@@ -31,10 +31,10 @@ impl FilterResult {
     }
 }
 
-pub fn should_show(w: &RawWindow, self_id: Option<WindowId>) -> FilterResult {
+pub fn should_show(w: &RawWindow, self_pid: u32) -> FilterResult {
     use FilterResult::{Hide, Show};
 
-    if Some(w.id) == self_id {
+    if w.pid == self_pid {
         return Hide("self");
     }
     if !w.visible {
@@ -65,10 +65,10 @@ pub fn should_show(w: &RawWindow, self_id: Option<WindowId>) -> FilterResult {
 }
 
 /// Keeps only the windows that should appear, preserving order.
-pub fn visible_windows(windows: &[RawWindow], self_id: Option<WindowId>) -> Vec<RawWindow> {
+pub fn visible_windows(windows: &[RawWindow], self_pid: u32) -> Vec<RawWindow> {
     windows
         .iter()
-        .filter(|w| should_show(w, self_id).is_shown())
+        .filter(|w| should_show(w, self_pid).is_shown())
         .cloned()
         .collect()
 }

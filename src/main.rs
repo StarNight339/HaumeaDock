@@ -3,11 +3,19 @@
 use std::process::ExitCode;
 
 use eframe::egui;
-use haumea_dock::{app::DockApp, cli, logging, platform};
+use haumea_dock::{app::DockApp, cli, dump, logging, platform};
 
 const APP_TITLE: &str = "HaumeaDock";
 
 fn main() -> ExitCode {
+    // Release builds have no console of their own; borrow the terminal's so
+    // --help, CLI errors and --dump-windows are visible. No-op when launched
+    // from Explorer (no parent console).
+    #[cfg(windows)]
+    if std::env::args().len() > 1 {
+        platform::windows::console::attach_parent();
+    }
+
     let cli = match cli::parse(std::env::args().skip(1)) {
         Ok(cli) => cli,
         Err(e) => {
@@ -32,10 +40,8 @@ fn main() -> ExitCode {
     let platform = platform::create(cli.fake);
 
     if cli.dump_windows {
-        // Phase 2 turns this into a full table with filter results.
-        for w in platform.list_windows() {
-            println!("{w:?}");
-        }
+        let windows = platform.list_windows();
+        print!("{}", dump::format_table(&windows, std::process::id()));
         return ExitCode::SUCCESS;
     }
 
