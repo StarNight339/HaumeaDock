@@ -725,12 +725,12 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 ## 11. แผนงานทีละเฟส
 
 ### เฟส 0: วางโครงโปรเจกต์ (½ วัน)
-- [ ] สร้างโครงโฟลเดอร์ตามข้อ 4 (ไฟล์ว่างพร้อม `mod`)
-- [ ] `Cargo.toml`, `build.rs` + manifest PerMonitorV2
-- [ ] `logging.rs`, panic hook, `cli.rs`
-- [ ] trait `Platform` + `FakePlatform`
+- [x] สร้างโครงโฟลเดอร์ตามข้อ 4 (ไฟล์ว่างพร้อม `mod`)
+- [x] `Cargo.toml`, `build.rs` + manifest PerMonitorV2
+- [x] `logging.rs`, panic hook, `cli.rs`
+- [x] trait `Platform` + `FakePlatform`
 - [x] GitHub Actions: `ci.yml` (fmt, clippy, test บน Linux + Windows) และ `release.yml` (มีแล้ว ข้ามเองจนกว่าจะมี `Cargo.toml`)
-- [ ] ใส่ไฟล์ license ของฟอนต์ไว้ที่ `assets/fonts/Inter-OFL.txt` และ `assets/fonts/NotoSansThai-OFL.txt` (ดู `THIRD_PARTY_NOTICES.md`)
+- [x] ใส่ไฟล์ license ของฟอนต์ไว้ที่ `assets/fonts/Inter-OFL.txt` และ `assets/fonts/NotoSansThai-OFL.txt` (ดู `THIRD_PARTY_NOTICES.md`)
 
 **เสร็จเมื่อ:** `cargo run -- --fake` เปิดหน้าต่างว่างได้, CI เขียว
 
