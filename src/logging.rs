@@ -17,6 +17,18 @@ const MAX_LOG_BYTES: u64 = 1024 * 1024;
 /// Total number of log files kept, including the current one.
 const KEEP_FILES: usize = 3;
 
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Marks process start; call first thing in `main`.
+pub fn mark_start() {
+    STARTED.get_or_init(std::time::Instant::now);
+}
+
+/// Time since [`mark_start`], for startup timing logs.
+pub fn since_start() -> std::time::Duration {
+    STARTED.get_or_init(std::time::Instant::now).elapsed()
+}
+
 /// `%APPDATA%\HaumeaDock` (or the platform equivalent).
 pub fn data_dir() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("HaumeaDock"))

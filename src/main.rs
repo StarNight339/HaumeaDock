@@ -8,6 +8,7 @@ use haumea_dock::{app::DockApp, cli, dump, logging, platform};
 const APP_TITLE: &str = "HaumeaDock";
 
 fn main() -> ExitCode {
+    logging::mark_start();
     // Release builds have no console of their own; borrow the terminal's so
     // --help, CLI errors and --dump-windows are visible. No-op when launched
     // from Explorer (no parent console).

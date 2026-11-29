@@ -57,6 +57,7 @@ pub struct DockApp {
     /// Hovered app and since when (tooltip delay).
     hover: Option<(AppKey, Instant)>,
     menu: Option<OpenMenu>,
+    first_frame_done: bool,
 }
 
 /// Loads (or creates) the config, logging what happened.
@@ -152,10 +153,15 @@ impl DockApp {
             hidden: false,
             hover: None,
             menu: None,
+            first_frame_done: false,
         };
         app.sync_autostart();
         app.refresh();
-        log::info!("dock created with {} items", app.items.len());
+        log::info!(
+            "dock created with {} items ({} ms after start)",
+            app.items.len(),
+            crate::logging::since_start().as_millis()
+        );
         app
     }
 
@@ -509,6 +515,13 @@ impl DockApp {
 impl eframe::App for DockApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if !self.first_frame_done {
+            self.first_frame_done = true;
+            log::info!(
+                "first frame {} ms after start",
+                crate::logging::since_start().as_millis()
+            );
+        }
 
         let next_refresh = self.process_events(&ctx);
         ctx.request_repaint_after(next_refresh);
