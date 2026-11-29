@@ -26,13 +26,10 @@ pub struct FakePlatform {
 pub fn sample_pinned() -> Vec<PinnedApp> {
     vec![
         PinnedApp {
-            path: PathBuf::from(EXPLORER),
             name: Some("ไฟล์".into()),
+            ..PinnedApp::exe(EXPLORER)
         },
-        PinnedApp {
-            path: PathBuf::from(CALCULATOR),
-            name: None,
-        },
+        PinnedApp::exe(CALCULATOR),
     ]
 }
 
@@ -158,6 +155,11 @@ impl Platform for FakePlatform {
 
     fn launch(&self, exe: &Path) -> Result<(), PlatformError> {
         log::info!("fake launch: {}", exe.display());
+        Ok(())
+    }
+
+    fn launch_store(&self, aumid: &str) -> Result<(), PlatformError> {
+        log::info!("fake launch of store app: {aumid}");
         Ok(())
     }
 

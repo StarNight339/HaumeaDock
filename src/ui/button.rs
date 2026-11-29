@@ -14,6 +14,7 @@ pub fn paint(
     response: &Response,
     item: &DockItem,
     icon: Option<&TextureHandle>,
+    accent: Color32,
     id: Id,
 ) {
     let ctx = ui.ctx();
@@ -47,7 +48,7 @@ pub fn paint(
         ctx.animate_bool_with_time(id.with("dot-active"), item.is_active, theme::DOT_FADE);
     if running_t > 0.0 {
         let color = theme::DOT_RUNNING
-            .lerp_to_gamma(theme::ACCENT, dot_active_t)
+            .lerp_to_gamma(accent, dot_active_t)
             .gamma_multiply(running_t);
         let r = theme::DOT_SIZE / 2.0;
         let center = pos2(

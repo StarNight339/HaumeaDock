@@ -45,6 +45,12 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // Held until main returns; a second dock exits right away.
+    let Some(_instance) = platform::acquire_single_instance() else {
+        log::info!("another HaumeaDock is already running; exiting");
+        return ExitCode::SUCCESS;
+    };
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(APP_TITLE)
