@@ -9,6 +9,7 @@ use crate::core::model::{AppKey, DockItem, PinnedApp};
 use crate::core::{filter, reconcile};
 use crate::platform::{Platform, fake};
 use crate::ui::dock::{self, DockAction};
+use crate::ui::icons::IconCache;
 use crate::ui::{clock, fonts, theme};
 
 /// Until config exists (phase 5).
@@ -25,6 +26,7 @@ pub struct DockApp {
     /// Last size/position sent to the window, to avoid re-sending every frame.
     placed: Option<(egui::Vec2, egui::Pos2)>,
     last_refresh: Instant,
+    icons: IconCache,
 }
 
 impl DockApp {
@@ -37,6 +39,7 @@ impl DockApp {
             items: Vec::new(),
             placed: None,
             last_refresh: Instant::now(),
+            icons: IconCache::new(&cc.egui_ctx),
         };
         app.refresh();
         log::info!("dock created with {} items", app.items.len());
@@ -121,15 +124,24 @@ impl eframe::App for DockApp {
             ctx.request_repaint_after(POLL_INTERVAL - since);
         }
 
+        self.icons.poll(&ctx);
+        let icon_px = (theme::ICON_SIZE * ctx.pixels_per_point()).round() as u32;
+        self.icons.request_missing(&self.items, icon_px);
+
         let clock_text = clock::current_text(CLOCK_FORMAT);
         let clock_width = clock::slot_width(ui, CLOCK_FORMAT);
         let elements = dock::elements(&self.items, true);
         let size = theme::METRICS.dock_size(&dock::slots(&elements, clock_width));
         self.place_window(&ctx, size);
 
-        if let Some(DockAction::Clicked(i)) =
-            dock::show(ui, &self.items, &elements, clock_width, &clock_text)
-        {
+        if let Some(DockAction::Clicked(i)) = dock::show(
+            ui,
+            &self.items,
+            &self.icons,
+            &elements,
+            clock_width,
+            &clock_text,
+        ) {
             self.on_click(i);
         }
 
