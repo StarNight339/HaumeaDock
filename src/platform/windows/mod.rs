@@ -1,9 +1,8 @@
 //! Win32 backend. All `unsafe` and `windows` crate usage lives under this module.
-//!
-//! Phase 0: a stub so the Windows build compiles; real work starts in phase 2.
 
 pub mod activate;
 pub mod autostart;
+pub mod console;
 pub mod dock_window;
 pub mod enumerate;
 pub mod events;
@@ -17,26 +16,34 @@ pub mod uwp;
 
 use std::path::Path;
 
-use super::{Platform, PlatformError, RawWindow, Rect, WindowId};
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-#[derive(Debug, Default)]
-pub struct WinPlatform {}
+use super::{Platform, PlatformError, RawWindow, Rect, WindowId};
+use process::ProcessCache;
+
+#[derive(Default)]
+pub struct WinPlatform {
+    processes: ProcessCache,
+}
 
 impl WinPlatform {
     pub fn new() -> Self {
-        Self {}
+        Self::default()
     }
 }
 
 impl Platform for WinPlatform {
     fn list_windows(&self) -> Vec<RawWindow> {
-        Vec::new()
+        enumerate::list_windows(&self.processes)
     }
 
     fn foreground_window(&self) -> Option<WindowId> {
-        None
+        // SAFETY: no arguments; returns a possibly-null HWND.
+        let hwnd = unsafe { GetForegroundWindow() };
+        (!hwnd.is_invalid()).then(|| enumerate::window_id(hwnd))
     }
 
+    // Phase 4 (activate.rs) implements these.
     fn activate(&self, _id: WindowId) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported)
     }
