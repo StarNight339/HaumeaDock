@@ -57,11 +57,43 @@ pub enum AppKey {
     Unknown(WindowId),
 }
 
-/// An app pinned in `config.toml`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// An app pinned in `config.toml`: either a normal exe (`path`) or a Store app
+/// (`aumid`, e.g. `Microsoft.WindowsCalculator_8wekyb3d8bbwe!App`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PinnedApp {
-    pub path: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aumid: Option<String>,
+    /// Display name; read from the app when omitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+}
+
+impl PinnedApp {
+    pub fn exe(path: impl Into<PathBuf>) -> Self {
+        Self {
+            path: Some(path.into()),
+            ..Default::default()
+        }
+    }
+
+    pub fn store(aumid: impl Into<String>, name: Option<String>) -> Self {
+        Self {
+            aumid: Some(aumid.into()),
+            name,
+            ..Default::default()
+        }
+    }
+
+    /// Key this pin groups under; `None` if it names neither an exe nor an app id.
+    pub fn key(&self) -> Option<AppKey> {
+        match (&self.aumid, &self.path) {
+            (Some(id), _) => Some(AppKey::Aumid(id.clone())),
+            (None, Some(path)) => Some(AppKey::Exe(crate::core::reconcile::normalize_exe(path))),
+            (None, None) => None,
+        }
+    }
 }
 
 /// One button on the dock.
