@@ -1,12 +1,21 @@
 //! Icon button: background (hover/active), icon, status dot.
 
-use eframe::egui::{Align2, CornerRadius, FontId, Id, Rect, Response, Ui, pos2, vec2};
+use eframe::egui::{
+    Align2, Color32, CornerRadius, FontId, Id, Rect, Response, TextureHandle, Ui, pos2, vec2,
+};
 
 use super::theme;
 use crate::core::model::DockItem;
 
 /// Paints one dock button into `rect`. `response` is the button's interaction.
-pub fn paint(ui: &Ui, rect: Rect, response: &Response, item: &DockItem, id: Id) {
+pub fn paint(
+    ui: &Ui,
+    rect: Rect,
+    response: &Response,
+    item: &DockItem,
+    icon: Option<&TextureHandle>,
+    id: Id,
+) {
     let ctx = ui.ctx();
     let painter = ui.painter();
 
@@ -21,9 +30,15 @@ pub fn paint(ui: &Ui, rect: Rect, response: &Response, item: &DockItem, id: Id) 
         painter.rect_filled(rect, CornerRadius::same(radius(rect)), bg);
     }
 
-    // Icon: real textures arrive in phase 3; until then, first letter in a circle.
+    // Icon: the app's real icon, or its first letter in a circle while loading / if none.
     let icon_rect = Rect::from_center_size(rect.center(), vec2(theme::ICON_SIZE, theme::ICON_SIZE));
-    paint_fallback_icon(ui, icon_rect, &item.name);
+    match icon {
+        Some(texture) => {
+            let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+            painter.image(texture.id(), icon_rect, uv, Color32::WHITE);
+        }
+        None => paint_fallback_icon(ui, icon_rect, &item.name),
+    }
 
     // Status dot: none (pinned only) → grey (running) → accent (active).
     let running = !item.windows.is_empty();

@@ -382,7 +382,7 @@ path → ชื่อแอป: อ่าน FileDescription จาก version i
 ### 6.5 `platform/windows/icon_extract.rs` — ไอคอน → RGBA
 
 ลำดับการลองหาไอคอน:
-1. `SHGetImageList(SHIL_EXTRALARGE)` (48 px) + `SHGetFileInfoW(SHGFI_SYSICONINDEX)` → `IImageList::GetIcon` ← คมสุด
+1. `SHDefExtractIconW` จาก exe ที่ขนาดพิกเซลจริง (Windows เลือกภาพที่ใกล้สุดใน .ico แล้วย่อให้) ← คมสุด, ไม่ต้องใช้ COM/IImageList (เปลี่ยนจากแผนเดิมในเฟส 3)
 2. `SHGetFileInfoW(SHGFI_ICON | SHGFI_LARGEICON)` (32 px)
 3. `SendMessageTimeoutW(WM_GETICON, ICON_BIG)` จากหน้าต่าง (ใส่ timeout 50 ms เผื่อแอปค้าง)
 4. `GetClassLongPtrW(GCLP_HICON)`
@@ -756,9 +756,9 @@ path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 **debug ที่ใช้:** `--dump-windows` + Spy++
 
 ### เฟส 3: ไอคอนจริง (2 วัน)
-- [ ] `icon_extract.rs` + integration test เรื่อง leak
-- [ ] `icon_thread.rs` + `ui/icons.rs` (IconCache)
-- [ ] fallback ตัวอักษรในวงกลม
+- [x] `icon_extract.rs` + integration test เรื่อง leak
+- [x] `icon_thread.rs` + `ui/icons.rs` (IconCache)
+- [x] fallback ตัวอักษรในวงกลม
 
 **เสร็จเมื่อ:** ไอคอนคม ไม่มีขอบดำ/ขาว ที่ DPI 150%, GDI ไม่เพิ่มหลังเปิดปิดแอป 50 ครั้ง
 **debug ที่ใช้:** Task Manager คอลัมน์ GDI objects, debug panel ส่วน IconCache

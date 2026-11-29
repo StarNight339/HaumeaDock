@@ -2,6 +2,7 @@
 
 use eframe::egui::{CornerRadius, Rect, Sense, Ui, pos2, vec2};
 
+use super::icons::IconCache;
 use super::{button, clock, theme};
 use crate::core::layout::Slot;
 use crate::core::model::DockItem;
@@ -56,6 +57,7 @@ pub enum DockAction {
 pub fn show(
     ui: &mut Ui,
     items: &[DockItem],
+    icons: &IconCache,
     elements: &[Element],
     clock_width: f32,
     clock_text: &str,
@@ -83,7 +85,7 @@ pub fn show(
                 let item = &items[i];
                 let id = ui.scope_id().with(("dock-item", &item.key));
                 let response = ui.interact(rect, id, Sense::click());
-                button::paint(ui, rect, &response, item, id);
+                button::paint(ui, rect, &response, item, icons.get(&item.key), id);
                 if response.clicked() {
                     action = Some(DockAction::Clicked(i));
                 }

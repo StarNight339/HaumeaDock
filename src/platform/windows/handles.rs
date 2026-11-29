@@ -67,3 +67,19 @@ impl Drop for OwnedDC {
         }
     }
 }
+
+/// GDI and USER object counts of this process (`GetGuiResources`). A count that
+/// keeps growing means a handle leak (plan.md §9.2).
+pub fn gui_resource_counts() -> (u32, u32) {
+    use windows::Win32::System::Threading::{
+        GR_GDIOBJECTS, GR_USEROBJECTS, GetCurrentProcess, GetGuiResources,
+    };
+    // SAFETY: GetCurrentProcess returns a pseudo-handle that needs no closing.
+    unsafe {
+        let process = GetCurrentProcess();
+        (
+            GetGuiResources(process, GR_GDIOBJECTS),
+            GetGuiResources(process, GR_USEROBJECTS),
+        )
+    }
+}
