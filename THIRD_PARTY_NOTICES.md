@@ -28,6 +28,6 @@ and shipped as `THIRD_PARTY_LICENSES.md` inside each release archive.
 To generate it locally:
 
 ```sh
-cargo install cargo-about --locked
+cargo install cargo-about --locked --features cli
 cargo about generate about.hbs > THIRD_PARTY_LICENSES.md
 ```
