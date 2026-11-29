@@ -156,3 +156,23 @@ fn platform_app_name_is_preferred() {
         "Google Chrome"
     );
 }
+
+#[test]
+fn store_apps_split_by_aumid_despite_shared_host_exe() {
+    const HOST: &str = r"C:\Windows\System32\ApplicationFrameHost.exe";
+    let mut calc = win(1, Some(HOST));
+    calc.aumid = Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".into());
+    calc.title = "Calculator".into();
+    let mut settings = win(2, Some(HOST));
+    settings.aumid = Some(
+        "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"
+            .into(),
+    );
+    settings.title = "Settings".into();
+
+    let items = reconcile(&[], &[calc, settings], None, &[]);
+    assert_eq!(items.len(), 2);
+    assert!(matches!(items[0].key, AppKey::Aumid(_)));
+    assert_eq!(items[0].name, "Calculator");
+    assert_eq!(items[1].name, "Settings");
+}

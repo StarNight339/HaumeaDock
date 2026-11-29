@@ -127,7 +127,9 @@ pub enum PlatformError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IconRequest {
     pub key: AppKey,
-    /// Exe to take the icon from (preferred).
+    /// Store/UWP app id: icon from the shell's Apps folder (tried first).
+    pub aumid: Option<String>,
+    /// Exe to take the icon from.
     pub exe: Option<PathBuf>,
     /// Window to ask for its icon when there is no exe (e.g. elevated apps).
     pub window: Option<WindowId>,

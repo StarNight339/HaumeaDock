@@ -36,6 +36,9 @@ pub struct RawWindow {
     pub exe_path: Option<PathBuf>,
     /// Friendly app name (e.g. the exe's FileDescription), when the platform knows it.
     pub app_name: Option<String>,
+    /// AppUserModelID for Store/UWP apps (all hosted by ApplicationFrameHost.exe);
+    /// when set, it groups windows instead of the exe.
+    pub aumid: Option<String>,
     pub visible: bool,
     pub has_owner: bool,
     pub ex_style: u32,

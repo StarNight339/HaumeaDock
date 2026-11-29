@@ -94,7 +94,17 @@ pub fn describe(hwnd: HWND, cache: &ProcessCache) -> RawWindow {
     };
 
     let exe_path = if visible { cache.exe(pid) } else { None };
-    let app_name = exe_path.as_deref().and_then(|p| cache.name(p));
+    let mut app_name = exe_path.as_deref().and_then(|p| cache.name(p));
+    let mut aumid = None;
+    if let Some(exe) = exe_path.as_deref()
+        && visible
+        && super::uwp::is_frame_host(exe)
+    {
+        aumid = super::uwp::aumid(hwnd);
+        // The host's own name ("Application Frame Host") is useless; reconcile
+        // uses the window title ("Calculator", "Settings") instead.
+        app_name = None;
+    }
 
     RawWindow {
         id: window_id(hwnd),
@@ -103,6 +113,7 @@ pub fn describe(hwnd: HWND, cache: &ProcessCache) -> RawWindow {
         pid,
         exe_path,
         app_name,
+        aumid,
         visible,
         has_owner,
         ex_style,

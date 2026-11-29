@@ -16,9 +16,10 @@ pub fn normalize_exe(path: &Path) -> PathBuf {
 }
 
 pub fn key_for_window(w: &RawWindow) -> AppKey {
-    match &w.exe_path {
-        Some(p) => AppKey::Exe(normalize_exe(p)),
-        None => AppKey::Unknown(w.id),
+    match (&w.aumid, &w.exe_path) {
+        (Some(id), _) => AppKey::Aumid(id.clone()),
+        (None, Some(p)) => AppKey::Exe(normalize_exe(p)),
+        (None, None) => AppKey::Unknown(w.id),
     }
 }
 
